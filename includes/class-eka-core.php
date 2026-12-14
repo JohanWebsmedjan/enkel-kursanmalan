@@ -174,12 +174,36 @@ final class EKA_Core {
     }
 
     /** Länkar till informationssidor: [['label' => ..., 'url' => ...], ...] */
+    /** Standardsidorna som kan väljas under Inställningar. */
+    const DEFAULT_PAGES = ['terms' => 'Anmälan och betalningsvillkor', 'cancellation' => 'Ångerrätt och inställd kurs'];
+
+    /** Standardsidorna från inställningarna: ['terms' => ['label' => ..., 'page_id' => ...], ...] */
+    public static function default_pages() {
+        $saved = (array) get_option('eka_default_pages', []);
+        $pages = [];
+        foreach (self::DEFAULT_PAGES as $key => $label) {
+            $row = (array) ($saved[$key] ?? []);
+            $pages[$key] = ['label' => trim((string) ($row['label'] ?? '')) ?: $label, 'page_id' => (int) ($row['page_id'] ?? 0)];
+        }
+        return $pages;
+    }
+
+    /** Om kursen visar standardsidorna (gäller tills man kryssar ur rutan på kursen). */
+    public static function uses_default_pages($course_id) {
+        return get_post_meta($course_id, '_eka_default_pages', true) !== '0';
+    }
+
+    /** Länkar till informationssidor: först standardsidorna, sedan kursens egna. Samma sida visas bara en gång. */
     public static function info_pages($course_id) {
-        $links = [];
-        foreach ((array) json_decode((string) get_post_meta($course_id, '_eka_pages', true), true) as $row) {
+        $rows = self::uses_default_pages($course_id) ? array_values(self::default_pages()) : [];
+        $rows = array_merge($rows, (array) json_decode((string) get_post_meta($course_id, '_eka_pages', true), true));
+        $links = []; $seen = [];
+        foreach ($rows as $row) {
             $page = !empty($row['page_id']) ? get_post((int) $row['page_id']) : null;
-            if (!$page || $page->post_status !== 'publish') continue;
-            $links[] = ['label' => $row['label'] !== '' ? $row['label'] : get_the_title($page), 'url' => get_permalink($page)];
+            if (!$page || $page->post_status !== 'publish' || isset($seen[$page->ID])) continue;
+            $seen[$page->ID] = true;
+            $label = (string) ($row['label'] ?? '');
+            $links[] = ['label' => $label !== '' ? $label : get_the_title($page), 'url' => get_permalink($page)];
         }
         return $links;
     }

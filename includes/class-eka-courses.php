@@ -208,6 +208,12 @@ final class EKA_Courses {
     public static function box_pages($post) {
         $rows = (array) json_decode((string) get_post_meta($post->ID, '_eka_pages', true), true); ?>
         <p>Länkar som visas på kurssidan och kan infogas i välkomstmailet med <code>{informationssidor}</code>, t.ex. avanmälningsvillkor och betalningsinformation.</p>
+        <?php $defaults = array_filter(EKA_Core::default_pages(), function($d) { return $d['page_id']; }); ?>
+        <input type="hidden" name="eka_default_pages_box" value="1">
+        <p><label><input type="checkbox" name="eka_default_pages" value="1" <?php checked(EKA_Core::uses_default_pages($post->ID)); ?>> Visa standardsidorna</label>
+        <?php if ($defaults): ?>(<?php echo esc_html(implode(', ', wp_list_pluck($defaults, 'label'))); ?>)<?php else: ?>– inga standardsidor är valda ännu<?php endif; ?>.
+        <?php if (current_user_can('manage_options')): ?><a href="<?php echo esc_url(admin_url('edit.php?post_type=eka_course&page=eka-settings')); ?>">Ändra standardsidorna</a><?php endif; ?></p>
+        <p><strong>Egna sidor för den här kursen</strong></p>
         <div class="eka-repeater" data-template="eka-page-template">
         <table class="widefat"><thead><tr><th>Rubrik</th><th>Sida</th><th></th></tr></thead><tbody class="eka-repeater-items">
         <?php foreach ($rows as $i => $row) self::page_row($i, $row); ?>
@@ -300,6 +306,7 @@ final class EKA_Courses {
             if ($page_id && get_post_type($page_id) === 'page') $pages[] = ['label' => sanitize_text_field(wp_unslash($row['label'] ?? '')), 'page_id' => $page_id];
         }
         EKA_Core::update_json_meta($post_id, '_eka_pages', $pages);
+        if (isset($_POST['eka_default_pages_box'])) update_post_meta($post_id, '_eka_default_pages', empty($_POST['eka_default_pages']) ? '0' : '1');
 
         $partners = [];
         foreach ((array) ($_POST['eka_partners'] ?? []) as $row) {

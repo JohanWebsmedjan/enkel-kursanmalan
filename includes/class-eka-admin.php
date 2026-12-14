@@ -53,6 +53,15 @@ final class EKA_Admin {
         register_setting('eka_settings', 'eka_welcome_body', ['sanitize_callback' => 'wp_kses_post']);
         register_setting('eka_settings', 'eka_tnp_list', ['sanitize_callback' => 'absint']);
         register_setting('eka_settings', EKA_Display::OPTION, ['sanitize_callback' => 'absint']);
+        register_setting('eka_settings', 'eka_default_pages', ['sanitize_callback' => function($value) {
+            $clean = [];
+            foreach (EKA_Core::DEFAULT_PAGES as $key => $label) {
+                $row = (array) ($value[$key] ?? []);
+                $page_id = absint($row['page_id'] ?? 0);
+                $clean[$key] = ['label' => sanitize_text_field($row['label'] ?? '') ?: $label, 'page_id' => $page_id && get_post_type($page_id) === 'page' ? $page_id : 0];
+            }
+            return $clean;
+        }]);
     }
 
     public static function settings_page() { ?>
@@ -63,6 +72,16 @@ final class EKA_Admin {
         <tr><th><label for="<?php echo esc_attr(EKA_Display::OPTION); ?>">Visningssida</label></th><td>
             <?php echo EKA_Display::page_dropdown(EKA_Display::OPTION, get_option(EKA_Display::OPTION, 0), '– Ingen, använd temats mall för kurser –'); // phpcs:ignore WordPress.Security.EscapeOutput ?>
             <p class="description">En vanlig sida som används som mall när en kurs öppnas. Sätt <code>[enkel_kurs]</code> där kursen ska visas. Kurserna behåller sina egna adresser. En kategori kan ha en egen visningssida.</p></td></tr>
+        </table>
+        <h2>Informationssidor</h2>
+        <p>Standardsidor som visas på alla kurser under "Bra att veta" och i <code>{informationssidor}</code> i mailen. På en enskild kurs kan de stängas av, och kursen kan få fler egna sidor.</p>
+        <table class="form-table">
+        <?php foreach (EKA_Core::default_pages() as $key => $row): $n = 'eka_default_pages[' . $key . ']'; ?>
+        <tr><th><label for="eka-default-<?php echo esc_attr($key); ?>"><?php echo esc_html(EKA_Core::DEFAULT_PAGES[$key]); ?></label></th><td>
+            <?php wp_dropdown_pages(['name' => $n . '[page_id]', 'id' => 'eka-default-' . $key, 'selected' => $row['page_id'], 'show_option_none' => '– Ingen sida –', 'option_none_value' => 0]); ?>
+            <input type="text" class="regular-text" name="<?php echo esc_attr($n); ?>[label]" value="<?php echo esc_attr($row['label']); ?>" aria-label="Länktext">
+            <p class="description">Sidan och länktexten som visas på kurserna.</p></td></tr>
+        <?php endforeach; ?>
         </table>
         <h2>Betalning</h2>
         <table class="form-table">

@@ -8,7 +8,7 @@ Ett WordPress-plugin för kurser där varje kurs sköts separat: egen anmälning
 - Kategorier med egna betalregler (t.ex. 100 % direkt eller 20 % i föranmälningsavgift)
 - Kursansvarig (WordPress-användare) som får mail vid varje anmälan
 - Eget välkomstmail per kurs med kortkoder, och en standardmall
-- Kopplade informationssidor (avanmälan, betalning m.m.) och "I samarbete med" med loggor
+- Kopplade informationssidor, med standardsidor för "Anmälan och betalningsvillkor" och "Ångerrätt och inställd kurs" som väljs i inställningarna och "I samarbete med" med loggor
 - Valbart krav på personnummer per deltagare, sparat krypterat
 - Per kurs i admin: anmälningslista, ny anmälan, CSV-export, avbokning, utskick och maillista med avregistreringslänk
 - Anmälan med namn, e-post och telefon, och per kurs valbar adress (fråga inte, frivillig eller krävs)

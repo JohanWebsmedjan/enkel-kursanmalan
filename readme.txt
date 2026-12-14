@@ -2,7 +2,7 @@
 Contributors: JohanWebsmedjan
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,7 +36,7 @@ Sidan måste vara byggd med WordPress blockredigerare eller den klassiska redige
 * Eget välkomstmail med kortkoder som {namn}, {adress}, {tillfalle}, {att_betala} och {referens}.
 
 Anmälan innehåller namn, e-post och telefon för kontaktpersonen. Under Kursinställningar väljer man per kurs om adress (gatuadress, postnummer och ort) inte efterfrågas, är frivillig eller krävs. Adressen visas i anmälningslistan, i CSV-exporten och i mailet till kursansvarig.
-* Informationssidor, t.ex. avanmälningsvillkor och betalningsinformation.
+* Informationssidor. Standardsidorna "Anmälan och betalningsvillkor" och "Ångerrätt och inställd kurs" väljs under Kurser > Inställningar och visas på alla kurser. På en kurs kan de stängas av, och kursen kan få fler egna sidor.
 * Samarbetspartner med logga och länk ("I samarbete med").
 
 == Per kurs i administrationen ==
