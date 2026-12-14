@@ -8,7 +8,7 @@ if (!defined('ABSPATH')) exit;
 final class EKA_Registration {
 
     /**
-     * @param array $input ['session', 'name', 'email', 'phone', 'participants', 'people' => [['name', 'pnr']], 'newsletter']
+     * @param array $input ['session', 'name', 'email', 'phone', 'address', 'postcode', 'city', 'participants', 'people' => [['name', 'pnr']], 'newsletter']
      * @param array $opts  admin: alla tillfällen, även passerade, och personnummer är frivilliga.
      *                     overbook: tillåt fler än max antal. status: pending eller paid.
      *                     welcome / notify: skicka välkomstmail / avisera kursansvarig.
@@ -29,6 +29,11 @@ final class EKA_Registration {
         $email = sanitize_email($input['email'] ?? '');
         $phone = sanitize_text_field($input['phone'] ?? '');
         if ($name === '' || !is_email($email) || ($phone === '' && !$opts['admin'])) return self::error('Kontrollera kontaktuppgifterna.');
+        $address = sanitize_text_field($input['address'] ?? '');
+        $city = sanitize_text_field($input['city'] ?? '');
+        $postcode = EKA_Core::normalize_postcode($input['postcode'] ?? '');
+        if ($postcode === false) return self::error('Postnumret ska bestå av fem siffror, till exempel 123 45.');
+        if (!$opts['admin'] && ($address === '' || $postcode === '' || $city === '')) return self::error('Fyll i adress, postnummer och ort.');
         $participants = min(EKA_Core::MAX_PARTICIPANTS, max(1, absint($input['participants'] ?? 1)));
 
         $people = [];
@@ -52,7 +57,7 @@ final class EKA_Registration {
         $total = round($price * $participants, 2);
         $deposit = round($total * EKA_Core::deposit_percent($course_id) / 100, 2);
         $status = isset(EKA_Core::STATUSES[$opts['status']]) && $opts['status'] !== 'cancelled' ? $opts['status'] : 'pending';
-        $reg = ['course_id' => $course_id, 'session_key' => $session, 'name' => $name, 'email' => $email, 'phone' => $phone, 'participants' => $participants, 'total_amount' => $total, 'deposit_amount' => $deposit, 'payment_reference' => 'KURS-' . strtoupper(wp_generate_password(8, false, false)), 'payment_status' => $status, 'created_at' => current_time('mysql')];
+        $reg = ['course_id' => $course_id, 'session_key' => $session, 'name' => $name, 'email' => $email, 'phone' => $phone, 'address' => $address, 'postcode' => $postcode, 'city' => $city, 'participants' => $participants, 'total_amount' => $total, 'deposit_amount' => $deposit, 'payment_reference' => 'KURS-' . strtoupper(wp_generate_password(8, false, false)), 'payment_status' => $status, 'created_at' => current_time('mysql')];
 
         // Platskontroll och sparande under lås, så att två samtidiga anmälningar inte kan ta samma plats.
         global $wpdb;
@@ -62,7 +67,7 @@ final class EKA_Registration {
             EKA_Core::unlock_session($course_id, $session);
             return self::error($available ? sprintf('Det finns bara %d platser kvar på detta kurstillfälle.', $available) : 'Kurstillfället är tyvärr fullbokat.');
         }
-        $ok = $wpdb->insert(EKA_DB::table('registrations'), $reg, ['%d', '%s', '%s', '%s', '%s', '%d', '%f', '%f', '%s', '%s', '%s']);
+        $ok = $wpdb->insert(EKA_DB::table('registrations'), $reg, ['%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%f', '%f', '%s', '%s', '%s']);
         $registration_id = (int) $wpdb->insert_id;
         if ($ok) {
             foreach ($people as $p) {
@@ -96,6 +101,9 @@ final class EKA_Registration {
             'name' => wp_unslash($_POST['name'] ?? ''),
             'email' => wp_unslash($_POST['email'] ?? ''),
             'phone' => wp_unslash($_POST['phone'] ?? ''),
+            'address' => wp_unslash($_POST['address'] ?? ''),
+            'postcode' => wp_unslash($_POST['postcode'] ?? ''),
+            'city' => wp_unslash($_POST['city'] ?? ''),
             'participants' => $_POST['participants'] ?? 1,
             'people' => $people,
             'newsletter' => !empty($_POST['newsletter']),

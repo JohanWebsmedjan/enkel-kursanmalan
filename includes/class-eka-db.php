@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 /** Databastabeller och uppgradering. Körs även efter uppdatering via ZIP, inte bara vid aktivering. */
 final class EKA_DB {
-    const VERSION = '3';
+    const VERSION = '4';
 
     public static function init() {
         add_action('plugins_loaded', [__CLASS__, 'maybe_upgrade']);
@@ -34,6 +34,9 @@ final class EKA_DB {
   name varchar(191) NOT NULL,
   email varchar(191) NOT NULL,
   phone varchar(50) NOT NULL,
+  address varchar(191) NOT NULL DEFAULT '',
+  postcode varchar(10) NOT NULL DEFAULT '',
+  city varchar(100) NOT NULL DEFAULT '',
   participants smallint unsigned NOT NULL DEFAULT 1,
   total_amount decimal(10,2) NOT NULL DEFAULT 0,
   deposit_amount decimal(10,2) NOT NULL DEFAULT 0,

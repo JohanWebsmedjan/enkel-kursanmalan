@@ -56,6 +56,20 @@ final class EKA_Core {
         }, $value);
     }
 
+    /** "11122" eller "111 22" -> "111 22". Ogiltigt -> false. Tomt -> ''. */
+    public static function normalize_postcode($input) {
+        $digits = preg_replace('/\s+/', '', (string) $input);
+        if ($digits === '') return '';
+        return preg_match('/^\d{5}$/', $digits) ? substr($digits, 0, 3) . ' ' . substr($digits, 3) : false;
+    }
+
+    /** "Storgatan 1, 111 22 Stockholm" (tomma delar utelämnas). */
+    public static function format_address($reg) {
+        $reg = (array) $reg;
+        $place = trim(($reg['postcode'] ?? '') . ' ' . ($reg['city'] ?? ''));
+        return implode(', ', array_filter([trim($reg['address'] ?? ''), $place], 'strlen'));
+    }
+
     public static function sessions($course_id) {
         $raw = (string) get_post_meta($course_id, '_eka_sessions', true);
         $decoded = json_decode($raw, true);

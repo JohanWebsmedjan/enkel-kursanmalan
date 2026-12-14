@@ -5,3 +5,4 @@
 .eka-form fieldset{display:grid;gap:12px;margin:0;padding:16px;border:1px solid #ddd;border-radius:8px}.eka-form legend{padding:0 6px;font-weight:600}.eka-participants{display:grid;gap:12px}.eka-hint{margin:0;font-size:.9em;opacity:.8}
 .eka-course-image img{display:block;width:100%;height:auto;border-radius:10px}.eka-course-price{font-size:1.15em}.eka-course-sessions{padding-left:1.2em}.eka-course-sessions span{color:#555;font-size:.9em}
 .eka-seats-hint{display:block;font-weight:400;color:#555;margin-top:4px}
+.eka-postal{display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:12px}

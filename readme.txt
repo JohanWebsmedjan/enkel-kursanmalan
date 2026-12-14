@@ -2,7 +2,7 @@
 Contributors: JohanWebsmedjan
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,7 +32,9 @@ Sidan måste vara byggd med WordPress blockredigerare eller den klassiska redige
 * Pris per deltagare, kategori (styr betalregeln) och kursansvarig.
 * Om personnummer krävs. Då anges namn och personnummer för varje deltagare. Personnummer sparas krypterat.
 * Kurstillfällen med datum, tider och max antal deltagare.
-* Eget välkomstmail med kortkoder som {namn}, {tillfalle}, {att_betala} och {referens}.
+* Eget välkomstmail med kortkoder som {namn}, {adress}, {tillfalle}, {att_betala} och {referens}.
+
+Anmälan innehåller namn, e-post, telefon och adress (gatuadress, postnummer och ort) för kontaktpersonen. Adressen visas i anmälningslistan, i CSV-exporten och i mailet till kursansvarig.
 * Informationssidor, t.ex. avanmälningsvillkor och betalningsinformation.
 * Samarbetspartner med logga och länk ("I samarbete med").
 

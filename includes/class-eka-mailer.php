@@ -6,6 +6,7 @@ final class EKA_Mailer {
 
     const PLACEHOLDERS = [
         '{namn}' => 'Kontaktpersonens namn',
+        '{adress}' => 'Kontaktpersonens adress',
         '{kurs}' => 'Kursens rubrik',
         '{tillfalle}' => 'Datum och tid för kurstillfället',
         '{deltagare}' => 'Antal deltagare',
@@ -64,6 +65,7 @@ final class EKA_Mailer {
         $responsible = EKA_Core::responsible_user($course_id);
         return [
             '{namn}' => $reg['name'],
+            '{adress}' => EKA_Core::format_address($reg),
             '{kurs}' => get_the_title($course_id),
             '{tillfalle}' => EKA_Core::key_label($reg['session_key']),
             '{deltagare}' => (int) $reg['participants'],
@@ -96,6 +98,7 @@ final class EKA_Mailer {
         $max = EKA_Core::session_max($course_id, $reg['session_key']);
         $rows = [
             'Kurs' => $title, 'Tillfälle' => $session, 'Kontaktperson' => $reg['name'], 'E-post' => $reg['email'], 'Telefon' => $reg['phone'],
+            'Adress' => EKA_Core::format_address($reg),
             'Antal deltagare' => (int) $reg['participants'],
             'Deltagare' => $participants ? implode(', ', wp_list_pluck($participants, 'name')) : '',
             'Att betala nu' => EKA_Core::money($reg['deposit_amount']) . ' kr av ' . EKA_Core::money($reg['total_amount']) . ' kr',

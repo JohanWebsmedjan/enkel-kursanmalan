@@ -167,6 +167,9 @@ final class EKA_Admin {
         <tr><th><label for="eka-name">Namn</label></th><td><input id="eka-name" name="name" class="regular-text" value="<?php echo $v('name'); ?>" required></td></tr>
         <tr><th><label for="eka-email">E-post</label></th><td><input id="eka-email" type="email" name="email" class="regular-text" value="<?php echo $v('email'); ?>" required></td></tr>
         <tr><th><label for="eka-phone">Telefon</label></th><td><input id="eka-phone" type="tel" name="phone" class="regular-text" value="<?php echo $v('phone'); ?>"></td></tr>
+        <tr><th><label for="eka-address">Adress</label></th><td><input id="eka-address" name="address" class="regular-text" value="<?php echo $v('address'); ?>"></td></tr>
+        <tr><th><label for="eka-postcode">Postnummer och ort</label></th><td><input id="eka-postcode" name="postcode" class="small-text" style="width:90px" placeholder="123 45" value="<?php echo $v('postcode'); ?>"> <input name="city" aria-label="Ort" value="<?php echo $v('city'); ?>">
+            <p class="description">Adressen är frivillig här men krävs i formuläret på webbplatsen.</p></td></tr>
         <tr><th><label for="eka-participants">Antal deltagare</label></th><td><input id="eka-participants" type="number" name="participants" min="1" max="<?php echo (int) EKA_Core::MAX_PARTICIPANTS; ?>" value="<?php echo $v('participants') ?: 1; ?>" class="small-text" required>
             <?php if ($pnr): ?>
             <div class="eka-participants"><?php self::admin_participant_row(0, 1); ?></div>
@@ -206,7 +209,7 @@ final class EKA_Admin {
         ]);
         if (is_wp_error($result)) {
             // Behåll det som fyllts i (utom personnummer) så att det inte behöver skrivas om.
-            $keep = array_intersect_key(wp_unslash($_POST), array_flip(['session', 'name', 'email', 'phone', 'participants', 'status', 'welcome', 'newsletter', 'overbook']));
+            $keep = array_intersect_key(wp_unslash($_POST), array_flip(['session', 'name', 'email', 'phone', 'address', 'postcode', 'city', 'participants', 'status', 'welcome', 'newsletter', 'overbook']));
             set_transient('eka_add_form_' . get_current_user_id(), array_map('sanitize_text_field', $keep), 10 * MINUTE_IN_SECONDS);
             EKA_Core::add_notice($result->get_error_message(), 'error');
             wp_safe_redirect(self::course_url($course_id, ['tab' => 'add']));
@@ -279,7 +282,7 @@ final class EKA_Admin {
         <tr class="<?php echo $r->payment_status === 'cancelled' ? 'eka-cancelled' : ''; ?>">
         <td><?php echo esc_html(mysql2date('Y-m-d H:i', $r->created_at)); ?></td>
         <td><?php echo esc_html(EKA_Core::key_label($r->session_key)); ?></td>
-        <td><strong><?php echo esc_html($r->name); ?></strong><br><a href="mailto:<?php echo esc_attr($r->email); ?>"><?php echo esc_html($r->email); ?></a><br><?php echo esc_html($r->phone); ?></td>
+        <td><strong><?php echo esc_html($r->name); ?></strong><br><a href="mailto:<?php echo esc_attr($r->email); ?>"><?php echo esc_html($r->email); ?></a><br><?php echo esc_html($r->phone); ?><?php $addr = EKA_Core::format_address($r); if ($addr !== ''): ?><br><?php echo esc_html($addr); ?><?php endif; ?></td>
         <td><?php echo (int) $r->participants; ?> st<?php if ($list): ?><ul class="eka-participant-list"><?php foreach ($list as $p): ?><li><?php echo esc_html($p['name']); ?><?php if ($p['pnr']): ?> <span class="eka-pnr"><?php echo esc_html(EKA_Core::mask_personal_number($p['pnr'])); ?></span><?php endif; ?></li><?php endforeach; ?></ul><?php elseif ($pnr): ?><br><em>Personnummer saknas</em><?php endif; ?></td>
         <td><?php echo esc_html(EKA_Core::money($r->deposit_amount)); ?> kr av <?php echo esc_html(EKA_Core::money($r->total_amount)); ?> kr</td>
         <td><code><?php echo esc_html($r->payment_reference); ?></code></td>
@@ -362,12 +365,12 @@ final class EKA_Admin {
         $participants = EKA_Core::participants_for(wp_list_pluck($rows, 'id'));
         $pnr = EKA_Core::requires_personal_number($course_id);
 
-        $header = ['Anmäld', 'Tillfälle', 'Kontaktperson', 'E-post', 'Telefon', 'Antal deltagare', 'Deltagare'];
+        $header = ['Anmäld', 'Tillfälle', 'Kontaktperson', 'E-post', 'Telefon', 'Adress', 'Postnummer', 'Ort', 'Antal deltagare', 'Deltagare'];
         if ($pnr) $header[] = 'Personnummer';
         $header = array_merge($header, ['Totalbelopp', 'Att betala vid anmälan', 'Swish-referens', 'Status']);
         $out = [];
         foreach ($rows as $r) {
-            $base = [$r->created_at, EKA_Core::key_label($r->session_key), $r->name, $r->email, $r->phone, (int) $r->participants];
+            $base = [$r->created_at, EKA_Core::key_label($r->session_key), $r->name, $r->email, $r->phone, $r->address ?? '', $r->postcode ?? '', $r->city ?? '', (int) $r->participants];
             $tail = [number_format((float) $r->total_amount, 2, ',', ''), number_format((float) $r->deposit_amount, 2, ',', ''), $r->payment_reference, EKA_Core::STATUSES[$r->payment_status] ?? $r->payment_status];
             $list = $participants[(int) $r->id] ?? [];
             if ($pnr && $list) {
