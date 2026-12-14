@@ -17,7 +17,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function seatsLeft() {
-      const option = session && session.selectedOptions[0];
+      // Ett enda tillfälle är ett dolt fält; annars en rullgardin.
+      const option = session && (session.selectedOptions ? session.selectedOptions[0] : session);
       if (!option || !option.value || option.dataset.left === undefined) return null;
       return parseInt(option.dataset.left, 10) || 0;
     }

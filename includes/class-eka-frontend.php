@@ -133,7 +133,12 @@ final class EKA_Frontend {
         <?php if (!$sessions): ?><p>Det finns inga bokningsbara kurstillfällen just nu.</p><?php elseif ($all_full): ?><p class="eka-full-notice"><strong>Fullbokat.</strong> Alla kurstillfällen är fullbokade.</p><?php else: ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="eka-form"<?php echo $pnr ? ' data-pnr="1"' : ''; ?>>
         <input type="hidden" name="action" value="eka_register"><input type="hidden" name="course_id" value="<?php echo (int) $course_id; ?>"><?php wp_nonce_field('eka_register_' . $course_id, 'eka_nonce'); ?>
+        <?php if (count($sessions) === 1): $only = $sessions[0]; $only_left = EKA_Core::seats_left($course_id, $only); ?>
+        <div class="eka-single-session"><span class="eka-label">Kurstillfälle</span><strong><?php echo esc_html(EKA_Core::session_label($only)); ?></strong> <span><?php echo esc_html($only_left . ' platser kvar'); ?></span>
+        <input type="hidden" name="session" value="<?php echo esc_attr(EKA_Core::session_key($only)); ?>" data-left="<?php echo (int) $only_left; ?>"></div>
+        <?php else: ?>
         <label>Kurstillfälle<select name="session" required><option value="">Välj ett tillfälle</option><?php foreach ($sessions as $s): $key = EKA_Core::session_key($s); $left = max(0, (int) $s['max'] - EKA_Core::booked_count($course_id, $key)); ?><option value="<?php echo esc_attr($key); ?>" data-left="<?php echo (int) $left; ?>" <?php disabled($left, 0); ?>><?php echo esc_html(EKA_Core::session_label($s) . ($left ? ' – ' . $left . ' platser kvar' : ' – Fullbokad')); ?></option><?php endforeach; ?></select></label>
+        <?php endif; ?>
         <fieldset class="eka-contact"><legend>Kontaktperson</legend>
         <label>Namn<input name="name" autocomplete="name" required></label><label>E-post<input type="email" name="email" autocomplete="email" required></label><label>Telefon<input type="tel" name="phone" autocomplete="tel" required></label>
         <?php $address_mode = EKA_Core::address_mode($course_id); if ($address_mode !== 'none'): $req = $address_mode === 'required' ? ' required' : ''; $opt = $req ? '' : ' <small>(frivilligt)</small>'; ?>

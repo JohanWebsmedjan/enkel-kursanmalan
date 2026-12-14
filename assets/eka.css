@@ -7,3 +7,4 @@
 .eka-seats-hint{display:block;font-weight:400;color:#555;margin-top:4px}
 .eka-postal{display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:12px}
 .eka-full-badge{margin-left:auto;flex:0 0 auto;padding:4px 10px;border-radius:999px;background:#b32d2e;color:#fff;font-size:.8em;font-weight:700;text-transform:uppercase;letter-spacing:.03em}.eka-date-item.eka-is-full{background:#fcf0f1;border-color:#e6a5a6}.eka-full-notice{padding:14px 18px;border-left:5px solid #b32d2e;background:#fcf0f1;font-size:1.1em}
+.eka-single-session{display:grid;gap:4px}.eka-single-session .eka-label{font-weight:600}.eka-single-session span:not(.eka-label){color:#555;font-size:.9em}
