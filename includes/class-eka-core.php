@@ -113,6 +113,11 @@ final class EKA_Core {
         return self::session_label(['date' => $p[0], 'start' => $p[1], 'end' => $p[2] ?? '']);
     }
 
+    /** Antal lediga platser på ett kurstillfälle (aldrig under 0). */
+    public static function seats_left($course_id, array $session) {
+        return max(0, (int) ($session['max'] ?? 0) - self::booked_count($course_id, self::session_key($session)));
+    }
+
     public static function session_max($course_id, $key) {
         foreach (self::sessions($course_id) as $s) if (self::session_key($s) === $key) return (int) $s['max'];
         return null;

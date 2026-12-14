@@ -12,6 +12,7 @@ Ett WordPress-plugin för kurser där varje kurs sköts separat: egen anmälning
 - Valbart krav på personnummer per deltagare, sparat krypterat
 - Per kurs i admin: anmälningslista, ny anmälan, CSV-export, avbokning, utskick och maillista med avregistreringslänk
 - Anmälan med namn, e-post och telefon, och per kurs valbar adress (fråga inte, frivillig eller krävs)
+- Fullbokade tillfällen och kurser märks tydligt med "Fullbokat" i listorna och på kurssidan
 - Antal deltagare i formuläret begränsas till de lediga platserna på valt tillfälle
 - Kursens adress (slug) kan ändras i kursinställningarna; å, ä och ö blir a, a och o
 - Swish-länk och QR-kod på tacksidan

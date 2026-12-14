@@ -38,12 +38,18 @@ final class EKA_Frontend {
         $q = self::course_query($atts);
         $items = [];
         while ($q->have_posts()) { $q->the_post();
-            $next = EKA_Core::upcoming_sessions(get_the_ID())[0] ?? null;
+            // Nästa tillfälle med lediga platser. Är alla fullbokade visas det första, märkt Fullbokat.
+            $upcoming = EKA_Core::upcoming_sessions(get_the_ID());
+            $next = null;
+            foreach ($upcoming as $s) if (EKA_Core::seats_left(get_the_ID(), $s) > 0) { $next = $s; break; }
+            $full = !$next && $upcoming;
+            if ($full) $next = $upcoming[0];
             $items[] = [
                 'sort' => $next ? EKA_Core::session_start($next)->getTimestamp() : PHP_INT_MAX, // kurser utan datum sist
                 'url' => get_permalink(),
                 'heading' => $next ? self::date_time($next) : 'Inga kommande tillfällen',
                 'details' => get_the_title(),
+                'full' => $full,
             ];
         } wp_reset_postdata();
         usort($items, function($a, $b) { return $a['sort'] <=> $b['sort'] ?: strcmp($a['details'], $b['details']); });
@@ -55,7 +61,7 @@ final class EKA_Frontend {
         $q = self::course_query($atts);
         $items = [];
         while ($q->have_posts()) { $q->the_post(); foreach (EKA_Core::upcoming_sessions(get_the_ID()) as $s) {
-            $items[] = ['sort' => EKA_Core::session_start($s)->getTimestamp(), 'url' => get_permalink(), 'heading' => self::date_time($s), 'details' => get_the_title()];
+            $items[] = ['sort' => EKA_Core::session_start($s)->getTimestamp(), 'url' => get_permalink(), 'heading' => self::date_time($s), 'details' => get_the_title(), 'full' => EKA_Core::seats_left(get_the_ID(), $s) === 0];
         }} wp_reset_postdata();
         usort($items, function($a, $b) { return $a['sort'] <=> $b['sort'] ?: strcmp($a['details'], $b['details']); });
         return self::list_html($items, 'Det finns inga kommande kurstillfällen just nu.');
@@ -70,8 +76,10 @@ final class EKA_Frontend {
         $html = '<div class="eka-date-list">';
         if (!$items) $html .= '<p>' . esc_html($empty) . '</p>';
         foreach ($items as $item) {
-            $html .= '<a class="eka-date-item" href="' . esc_url($item['url']) . '"><span class="eka-calendar-icon" aria-hidden="true"><span></span></span>'
-                . '<span><strong>' . esc_html($item['heading']) . '</strong><small>' . esc_html($item['details']) . '</small></span></a>';
+            $full = !empty($item['full']);
+            $html .= '<a class="eka-date-item' . ($full ? ' eka-is-full' : '') . '" href="' . esc_url($item['url']) . '"><span class="eka-calendar-icon" aria-hidden="true"><span></span></span>'
+                . '<span><strong>' . esc_html($item['heading']) . '</strong><small>' . esc_html($item['details']) . '</small></span>'
+                . ($full ? '<span class="eka-full-badge">Fullbokat</span>' : '') . '</a>';
         }
         return $html . '</div>';
     }
@@ -121,7 +129,8 @@ final class EKA_Frontend {
         <section class="eka-registration" id="anmalan"><h2>Anmälan</h2>
         <p><strong>Kostnad:</strong> <?php echo esc_html(EKA_Core::money($price)); ?> kr per deltagare.
         <?php if ($price > 0): ?><?php echo $percent >= 100 ? 'Hela kursavgiften betalas via Swish vid anmälan.' : esc_html(sprintf('Vid anmälan betalas en föranmälningsavgift på %s %% via Swish.', rtrim(rtrim(number_format($percent, 1, ',', ''), '0'), ','))); ?><?php endif; ?></p>
-        <?php if (!$sessions): ?><p>Det finns inga bokningsbara kurstillfällen just nu.</p><?php else: ?>
+        <?php $all_full = $sessions && !array_filter($sessions, function($s) use ($course_id) { return EKA_Core::seats_left($course_id, $s) > 0; }); ?>
+        <?php if (!$sessions): ?><p>Det finns inga bokningsbara kurstillfällen just nu.</p><?php elseif ($all_full): ?><p class="eka-full-notice"><strong>Fullbokat.</strong> Alla kurstillfällen är fullbokade.</p><?php else: ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="eka-form"<?php echo $pnr ? ' data-pnr="1"' : ''; ?>>
         <input type="hidden" name="action" value="eka_register"><input type="hidden" name="course_id" value="<?php echo (int) $course_id; ?>"><?php wp_nonce_field('eka_register_' . $course_id, 'eka_nonce'); ?>
         <label>Kurstillfälle<select name="session" required><option value="">Välj ett tillfälle</option><?php foreach ($sessions as $s): $key = EKA_Core::session_key($s); $left = max(0, (int) $s['max'] - EKA_Core::booked_count($course_id, $key)); ?><option value="<?php echo esc_attr($key); ?>" data-left="<?php echo (int) $left; ?>" <?php disabled($left, 0); ?>><?php echo esc_html(EKA_Core::session_label($s) . ($left ? ' – ' . $left . ' platser kvar' : ' – Fullbokad')); ?></option><?php endforeach; ?></select></label>
