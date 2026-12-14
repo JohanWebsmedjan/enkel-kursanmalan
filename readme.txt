@@ -2,7 +2,7 @@
 Contributors: JohanWebsmedjan
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 2.1.2
+Stable tag: 2.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,6 +28,7 @@ Sidan måste vara byggd med WordPress blockredigerare eller den klassiska redige
 
 == Kursens inställningar ==
 * Rubrik och beskrivning skrivs i WordPress vanliga redigerare.
+* Kursens adress (slug) kan ändras under Kursinställningar. Å, ä och ö blir a, a och o.
 * Pris per deltagare, kategori (styr betalregeln) och kursansvarig.
 * Om personnummer krävs. Då anges namn och personnummer för varje deltagare. Personnummer sparas krypterat.
 * Kurstillfällen med datum, tider och max antal deltagare.
@@ -38,6 +39,7 @@ Sidan måste vara byggd med WordPress blockredigerare eller den klassiska redige
 == Per kurs i administrationen ==
 Under Kurser > Anmälningar väljer man en kurs och får:
 * Anmälningslista med sammanställning per tillfälle, filter, CSV-export, betald/avbokad och borttagning.
+* Ny anmälan: lägg till en deltagare direkt från administrationen, även till ett passerat eller fullbokat tillfälle. Välkomstmail och personnummer är valfria.
 * Utskick till anmälda, till kursens maillista eller till dem som vill ha information om kommande kurser.
 * Kursens maillista med export. Alla anmälda läggs till; samtycke till information om kommande kurser är frivilligt.
 

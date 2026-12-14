@@ -124,7 +124,7 @@ final class EKA_Frontend {
         <?php if (!$sessions): ?><p>Det finns inga bokningsbara kurstillfällen just nu.</p><?php else: ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="eka-form"<?php echo $pnr ? ' data-pnr="1"' : ''; ?>>
         <input type="hidden" name="action" value="eka_register"><input type="hidden" name="course_id" value="<?php echo (int) $course_id; ?>"><?php wp_nonce_field('eka_register_' . $course_id, 'eka_nonce'); ?>
-        <label>Kurstillfälle<select name="session" required><option value="">Välj ett tillfälle</option><?php foreach ($sessions as $s): $key = EKA_Core::session_key($s); $left = max(0, (int) $s['max'] - EKA_Core::booked_count($course_id, $key)); ?><option value="<?php echo esc_attr($key); ?>" <?php disabled($left, 0); ?>><?php echo esc_html(EKA_Core::session_label($s) . ($left ? ' – ' . $left . ' platser kvar' : ' – Fullbokad')); ?></option><?php endforeach; ?></select></label>
+        <label>Kurstillfälle<select name="session" required><option value="">Välj ett tillfälle</option><?php foreach ($sessions as $s): $key = EKA_Core::session_key($s); $left = max(0, (int) $s['max'] - EKA_Core::booked_count($course_id, $key)); ?><option value="<?php echo esc_attr($key); ?>" data-left="<?php echo (int) $left; ?>" <?php disabled($left, 0); ?>><?php echo esc_html(EKA_Core::session_label($s) . ($left ? ' – ' . $left . ' platser kvar' : ' – Fullbokad')); ?></option><?php endforeach; ?></select></label>
         <fieldset class="eka-contact"><legend>Kontaktperson</legend>
         <label>Namn<input name="name" autocomplete="name" required></label><label>E-post<input type="email" name="email" autocomplete="email" required></label><label>Telefon<input type="tel" name="phone" autocomplete="tel" required></label>
         </fieldset>
@@ -151,65 +151,9 @@ final class EKA_Frontend {
         if (!$course_id || get_post_type($course_id) !== 'eka_course' || get_post_status($course_id) !== 'publish' || !isset($_POST['eka_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['eka_nonce'])), 'eka_register_' . $course_id)) self::fail('Ogiltig förfrågan. Ladda om sidan och försök igen.');
         if (empty($_POST['privacy'])) self::fail('Du måste godkänna hanteringen av personuppgifter.');
 
-        $session = sanitize_text_field(wp_unslash($_POST['session'] ?? ''));
-        $selected = null;
-        foreach (EKA_Core::upcoming_sessions($course_id) as $candidate) if (hash_equals(EKA_Core::session_key($candidate), $session)) { $selected = $candidate; break; }
-        if (!$selected) self::fail('Kurstillfället är inte giltigt eller har redan startat.');
-
-        $name = sanitize_text_field(wp_unslash($_POST['name'] ?? ''));
-        $email = sanitize_email(wp_unslash($_POST['email'] ?? ''));
-        $phone = sanitize_text_field(wp_unslash($_POST['phone'] ?? ''));
-        if (!$name || !is_email($email) || !$phone) self::fail('Kontrollera kontaktuppgifterna.');
-        $participants = min(EKA_Core::MAX_PARTICIPANTS, max(1, absint($_POST['participants'] ?? 1)));
-
-        $people = [];
-        if (EKA_Core::requires_personal_number($course_id)) {
-            $seen = [];
-            foreach (array_values((array) ($_POST['eka_participants'] ?? [])) as $i => $row) {
-                $pname = sanitize_text_field(wp_unslash($row['name'] ?? ''));
-                $raw = sanitize_text_field(wp_unslash($row['pnr'] ?? ''));
-                if ($pname === '' && $raw === '') continue;
-                $pnr = EKA_Core::normalize_personal_number($raw);
-                if ($pname === '' || !$pnr) self::fail(sprintf('Kontrollera namn och personnummer för deltagare %d.', $i + 1));
-                if (isset($seen[$pnr])) self::fail('Samma personnummer har angetts för flera deltagare.');
-                $seen[$pnr] = true;
-                $people[] = ['name' => $pname, 'pnr' => $pnr];
-            }
-            if (count($people) !== $participants) self::fail(sprintf('Ange namn och personnummer för alla %d deltagare.', $participants));
-        }
-
-        $price = (float) get_post_meta($course_id, '_eka_price', true);
-        $total = round($price * $participants, 2);
-        $deposit = round($total * EKA_Core::deposit_percent($course_id) / 100, 2);
-        $reg = ['course_id' => $course_id, 'session_key' => $session, 'name' => $name, 'email' => $email, 'phone' => $phone, 'participants' => $participants, 'total_amount' => $total, 'deposit_amount' => $deposit, 'payment_reference' => 'KURS-' . strtoupper(wp_generate_password(8, false, false)), 'payment_status' => 'pending', 'created_at' => current_time('mysql')];
-
-        // Platskontroll och sparande under lås, så att två samtidiga anmälningar inte kan ta samma plats.
-        global $wpdb;
-        if (!EKA_Core::lock_session($course_id, $session)) self::fail('Det kommer in många anmälningar just nu. Försök igen om en stund.');
-        $available = max(0, (int) $selected['max'] - EKA_Core::booked_count($course_id, $session));
-        if ($participants > $available) {
-            EKA_Core::unlock_session($course_id, $session);
-            self::fail($available ? sprintf('Det finns bara %d platser kvar på detta kurstillfälle.', $available) : 'Kurstillfället är tyvärr fullbokat.');
-        }
-        $ok = $wpdb->insert(EKA_DB::table('registrations'), $reg, ['%d', '%s', '%s', '%s', '%s', '%d', '%f', '%f', '%s', '%s', '%s']);
-        $registration_id = (int) $wpdb->insert_id;
-        if ($ok) {
-            foreach ($people as $p) {
-                if (!$wpdb->insert(EKA_DB::table('participants'), ['registration_id' => $registration_id, 'name' => $p['name'], 'personal_number' => EKA_Core::encrypt($p['pnr'])], ['%d', '%s', '%s'])) {
-                    EKA_Core::delete_registration($registration_id);
-                    $ok = false;
-                    break;
-                }
-            }
-        }
-        EKA_Core::unlock_session($course_id, $session);
-        if (!$ok) self::fail('Anmälan kunde inte sparas. Försök igen.');
-
-        $wants_newsletter = !empty($_POST['newsletter']);
-        EKA_Core::subscribe($course_id, $email, $name, $wants_newsletter);
-        do_action('eka_after_registration', $course_id, $reg, $wants_newsletter);
-        EKA_Mailer::send_welcome($course_id, $reg, $people);
-        EKA_Mailer::notify_responsible($course_id, $reg, $people);
+        $result = EKA_Registration::create($course_id, EKA_Registration::input_from_post());
+        if (is_wp_error($result)) self::fail($result->get_error_message());
+        $reg = $result['reg'];
 
         wp_safe_redirect(add_query_arg(['eka_thanks' => 1, 'ref' => $reg['payment_reference']], get_permalink($course_id)) . '#eka-tack');
         exit;

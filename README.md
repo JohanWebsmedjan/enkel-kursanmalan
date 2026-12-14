@@ -10,7 +10,9 @@ Ett WordPress-plugin för kurser där varje kurs sköts separat: egen anmälning
 - Eget välkomstmail per kurs med kortkoder, och en standardmall
 - Kopplade informationssidor (avanmälan, betalning m.m.) och "I samarbete med" med loggor
 - Valbart krav på personnummer per deltagare, sparat krypterat
-- Per kurs i admin: anmälningslista, CSV-export, avbokning, utskick och maillista med avregistreringslänk
+- Per kurs i admin: anmälningslista, ny anmälan, CSV-export, avbokning, utskick och maillista med avregistreringslänk
+- Antal deltagare i formuläret begränsas till de lediga platserna på valt tillfälle
+- Kursens adress (slug) kan ändras i kursinställningarna; å, ä och ö blir a, a och o
 - Swish-länk och QR-kod på tacksidan
 - Valfri koppling till The Newsletter Plugin: den som vill ha information om kommande kurser läggs automatiskt i vald nyhetsbrevslista
 - Visningssida: en egen designad sida som mall för kurserna, för alla kurser eller per kategori
@@ -24,6 +26,7 @@ Ett WordPress-plugin för kurser där varje kurs sköts separat: egen anmälning
 | `includes/class-eka-core.php` | Kurstillfällen, platser, betalregler, personnummer, kryptering |
 | `includes/class-eka-courses.php` | Kurser, kategorier och redigeringsrutor |
 | `includes/class-eka-mailer.php` | Välkomstmail, avisering och kortkoder |
+| `includes/class-eka-registration.php` | Skapar anmälningar från webbplatsen och från administrationen |
 | `includes/class-eka-admin.php` | Översikt, kurssida, utskick, maillista, inställningar |
 | `includes/class-eka-frontend.php` | Kurssida, anmälan, tacksida, avregistrering |
 | `includes/class-eka-display.php` | Visningssida och shortcoden `[enkel_kurs]` |

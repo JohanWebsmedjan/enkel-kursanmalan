@@ -142,6 +142,12 @@ final class EKA_Courses {
         $users = get_users(['capability' => 'edit_posts', 'orderby' => 'display_name', 'fields' => ['ID', 'display_name', 'user_email']]);
         ?>
         <table class="form-table eka-form-table">
+        <tr><th><label for="eka_slug">Kursens adress</label></th><td>
+            <input type="text" id="eka_slug" name="eka_slug" value="<?php echo esc_attr($post->post_name); ?>" placeholder="<?php echo esc_attr(self::make_slug($post->post_title) ?: 'skapas-fran-rubriken'); ?>" class="regular-text">
+            <p class="description">Den del av länken som pekar på kursen. Å, ä och ö blir a, a och o, och mellanslag blir bindestreck. Lämna tomt för att skapa adressen från rubriken.
+            <?php if ($post->post_name && $post->post_status === 'publish'): ?><br>Nu: <a href="<?php echo esc_url(get_permalink($post)); ?>" target="_blank"><?php echo esc_html(urldecode(get_permalink($post))); ?></a><?php endif; ?>
+            <?php if (!get_option('permalink_structure')): ?><br><strong>Tips:</strong> välj <em>Inläggsnamn</em> under <a href="<?php echo esc_url(admin_url('options-permalink.php')); ?>">Inställningar → Permalänkar</a> så blir länken <code>/kurser/kursens-adress/</code> i stället för <code>?eka_course=kursens-adress</code>.<?php endif; ?></p>
+        </td></tr>
         <tr><th><label for="eka_price">Kostnad per deltagare (kr)</label></th><td><input type="number" min="0" step="0.01" id="eka_price" name="eka_price" value="<?php echo esc_attr($price); ?>" class="small-text" style="width:140px"></td></tr>
         <tr><th>Kategori och betalregel</th><td>
             <label class="eka-block"><input type="radio" name="eka_category" value="0" <?php checked(!$current); ?>> Ingen kategori – standard (<?php echo esc_html(get_option('eka_deposit_percent', 20)); ?> % vid anmälan)</label>
@@ -237,6 +243,29 @@ final class EKA_Courses {
 
     /* ---------------- Spara ---------------- */
 
+    /** "Ångerrätt & inställd kurs" -> "angerratt-installd-kurs" */
+    public static function make_slug($text) {
+        $text = strtr((string) $text, ['Å' => 'a', 'å' => 'a', 'Ä' => 'a', 'ä' => 'a', 'Ö' => 'o', 'ö' => 'o', '&' => ' ']);
+        return sanitize_title(remove_accents($text));
+    }
+
+    /** Sparar kursens adress. Tomt fält ger en adress från rubriken. */
+    private static function save_slug($post_id) {
+        if (!isset($_POST['eka_slug'])) return;
+        $post = get_post($post_id);
+        $wanted = self::make_slug(wp_unslash($_POST['eka_slug']));
+        if ($wanted === '') {
+            if ($post->post_status !== 'publish' || ($post->post_name !== '' && strpos($post->post_name, '%') === false)) return;
+            $wanted = self::make_slug($post->post_title); // ersätter även gamla adresser med %c3%a5 i
+        }
+        if ($wanted === '' || $wanted === $post->post_name) return;
+        $slug = wp_unique_post_slug($wanted, $post_id, $post->post_status, $post->post_type, $post->post_parent);
+        remove_action('save_post_eka_course', [__CLASS__, 'save_course']);
+        wp_update_post(['ID' => $post_id, 'post_name' => $slug]);
+        add_action('save_post_eka_course', [__CLASS__, 'save_course']);
+        if ($slug !== $wanted) EKA_Core::add_notice(sprintf('Adressen "%s" användes redan, så kursen fick "%s".', $wanted, $slug));
+    }
+
     public static function save_course($post_id) {
         if (!isset($_POST['eka_course_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['eka_course_nonce'])), 'eka_save_course')) return;
         if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) return;
@@ -262,7 +291,7 @@ final class EKA_Courses {
             $page_id = absint($row['page_id'] ?? 0);
             if ($page_id && get_post_type($page_id) === 'page') $pages[] = ['label' => sanitize_text_field(wp_unslash($row['label'] ?? '')), 'page_id' => $page_id];
         }
-        update_post_meta($post_id, '_eka_pages', wp_json_encode($pages));
+        EKA_Core::update_json_meta($post_id, '_eka_pages', $pages);
 
         $partners = [];
         foreach ((array) ($_POST['eka_partners'] ?? []) as $row) {
@@ -270,9 +299,10 @@ final class EKA_Courses {
             if ($p['logo_id'] && !wp_attachment_is_image($p['logo_id'])) $p['logo_id'] = 0;
             if ($p['name'] !== '' || $p['logo_id']) $partners[] = $p;
         }
-        update_post_meta($post_id, '_eka_partners', wp_json_encode($partners));
+        EKA_Core::update_json_meta($post_id, '_eka_partners', $partners);
 
         self::save_sessions($post_id);
+        self::save_slug($post_id);
     }
 
     private static function save_sessions($post_id) {
@@ -302,7 +332,7 @@ final class EKA_Courses {
             $sessions[] = $s;
         }
         usort($sessions, function($a, $b) { return strcmp($a['date'] . $a['start'], $b['date'] . $b['start']); });
-        update_post_meta($post_id, '_eka_sessions', wp_json_encode($sessions));
+        EKA_Core::update_json_meta($post_id, '_eka_sessions', $sessions);
 
         foreach (array_diff($old_keys, array_keys($keys)) as $removed) {
             $booked = EKA_Core::booked_count($post_id, $removed);

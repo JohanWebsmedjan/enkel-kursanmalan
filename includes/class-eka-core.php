@@ -38,6 +38,24 @@ final class EKA_Core {
         return checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 
+    /**
+     * Sparar en lista som JSON i en metadatanyckel.
+     * update_post_meta() tar bort bakåtsnedstreck, så "\u00e5" blev "u00e5" och citattecken förstörde
+     * JSON-koden. Därför sparas tecknen som de är och resten skyddas med wp_slash().
+     */
+    public static function update_json_meta($post_id, $key, $data) {
+        return update_post_meta($post_id, $key, wp_slash(wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
+    }
+
+    /** Lagar text som sparats med den gamla buggen: "u00c5ngerru00e4tt" blir "Ångerrätt". */
+    public static function repair_unicode($value) {
+        if (is_array($value)) return array_map([__CLASS__, 'repair_unicode'], $value);
+        if (!is_string($value)) return $value;
+        return preg_replace_callback('/u(00[89a-f][0-9a-f]|20[0-9a-f]{2})/i', function($m) {
+            return html_entity_decode('&#x' . $m[1] . ';', ENT_QUOTES, 'UTF-8');
+        }, $value);
+    }
+
     public static function sessions($course_id) {
         $raw = (string) get_post_meta($course_id, '_eka_sessions', true);
         $decoded = json_decode($raw, true);

@@ -14,7 +14,7 @@ final class EKA_Admin {
         add_action('admin_menu', [__CLASS__, 'menu']);
         add_action('admin_init', [__CLASS__, 'register_settings']);
         add_action('admin_enqueue_scripts', [__CLASS__, 'assets']);
-        foreach (['payment_status', 'delete_registration', 'export', 'send_mail', 'delete_subscriber', 'export_subscribers'] as $a) {
+        foreach (['payment_status', 'delete_registration', 'export', 'send_mail', 'delete_subscriber', 'export_subscribers', 'add_registration'] as $a) {
             add_action('admin_post_eka_' . $a, [__CLASS__, 'handle_' . $a]);
         }
     }
@@ -29,7 +29,9 @@ final class EKA_Admin {
     }
 
     public static function assets($hook) {
-        if (strpos((string) $hook, 'eka-') !== false) wp_enqueue_style('eka-admin', EKA_URL . 'assets/eka-admin.css', [], EKA_VERSION);
+        if (strpos((string) $hook, 'eka-') === false) return;
+        wp_enqueue_style('eka-admin', EKA_URL . 'assets/eka-admin.css', [], EKA_VERSION);
+        if (($_GET['tab'] ?? '') === 'add') wp_enqueue_script('eka-front', EKA_URL . 'assets/eka-front.js', [], EKA_VERSION, true);
     }
 
     private static function require_course_access($course_id) {
@@ -126,7 +128,7 @@ final class EKA_Admin {
 
     private static function course_page($course_id) {
         $tab = sanitize_key($_GET['tab'] ?? 'registrations');
-        $tabs = ['registrations' => 'Anmälningslista', 'mail' => 'Skicka mail', 'list' => 'Maillista'];
+        $tabs = ['registrations' => 'Anmälningslista', 'add' => 'Ny anmälan', 'mail' => 'Skicka mail', 'list' => 'Maillista'];
         if (!isset($tabs[$tab])) $tab = 'registrations';
         ?>
         <div class="wrap eka-course-admin">
@@ -136,10 +138,84 @@ final class EKA_Admin {
         <p><a href="<?php echo esc_url(admin_url('edit.php?post_type=eka_course&page=eka-registrations')); ?>">← Alla kurser</a></p>
         <nav class="nav-tab-wrapper"><?php foreach ($tabs as $k => $label): ?><a class="nav-tab <?php echo $k === $tab ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url(self::course_url($course_id, ['tab' => $k])); ?>"><?php echo esc_html($label); ?></a><?php endforeach; ?></nav>
         <?php
-        if ($tab === 'mail') self::tab_mail($course_id);
+        if ($tab === 'add') self::tab_add($course_id);
+        elseif ($tab === 'mail') self::tab_mail($course_id);
         elseif ($tab === 'list') self::tab_list($course_id);
         else self::tab_registrations($course_id);
         echo '</div>';
+    }
+
+    /* ---------------- Flik: ny anmälan ---------------- */
+
+    private static function tab_add($course_id) {
+        $now = new DateTimeImmutable('now', wp_timezone());
+        $sessions = EKA_Core::sessions($course_id);
+        $pnr = EKA_Core::requires_personal_number($course_id);
+        $old = get_transient('eka_add_form_' . get_current_user_id()) ?: [];
+        delete_transient('eka_add_form_' . get_current_user_id());
+        $v = function($k) use ($old) { return esc_attr($old[$k] ?? ''); };
+        if (!$sessions) { echo '<p>Kursen har inga kurstillfällen. <a href="' . esc_url(get_edit_post_link($course_id)) . '">Lägg till tillfällen</a> först.</p>'; return; }
+        ?>
+        <p>Anmäl en deltagare direkt, till exempel efter ett samtal. Anmälan hamnar i anmälningslistan och på maillistan precis som en anmälan från webbplatsen.</p>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="eka-form eka-admin-add"<?php echo $pnr ? ' data-pnr="1"' : ''; ?>>
+        <input type="hidden" name="action" value="eka_add_registration"><input type="hidden" name="course_id" value="<?php echo (int) $course_id; ?>"><?php wp_nonce_field('eka_add_registration_' . $course_id); ?>
+        <table class="form-table">
+        <tr><th><label for="eka-session">Kurstillfälle</label></th><td><select id="eka-session" name="session" required><option value="">Välj ett tillfälle</option>
+            <?php foreach ($sessions as $s): $key = EKA_Core::session_key($s); $left = (int) $s['max'] - EKA_Core::booked_count($course_id, $key); $past = EKA_Core::session_start($s) <= $now; ?>
+            <option value="<?php echo esc_attr($key); ?>" data-left="<?php echo (int) max(0, $left); ?>" <?php selected($old['session'] ?? '', $key); ?>><?php echo esc_html(EKA_Core::session_label($s) . ' – ' . ($left > 0 ? $left . ' platser kvar' : 'Fullbokad') . ($past ? ' (har startat)' : '')); ?></option>
+            <?php endforeach; ?></select></td></tr>
+        <tr><th><label for="eka-name">Namn</label></th><td><input id="eka-name" name="name" class="regular-text" value="<?php echo $v('name'); ?>" required></td></tr>
+        <tr><th><label for="eka-email">E-post</label></th><td><input id="eka-email" type="email" name="email" class="regular-text" value="<?php echo $v('email'); ?>" required></td></tr>
+        <tr><th><label for="eka-phone">Telefon</label></th><td><input id="eka-phone" type="tel" name="phone" class="regular-text" value="<?php echo $v('phone'); ?>"></td></tr>
+        <tr><th><label for="eka-participants">Antal deltagare</label></th><td><input id="eka-participants" type="number" name="participants" min="1" max="<?php echo (int) EKA_Core::MAX_PARTICIPANTS; ?>" value="<?php echo $v('participants') ?: 1; ?>" class="small-text" required>
+            <?php if ($pnr): ?>
+            <div class="eka-participants"><?php self::admin_participant_row(0, 1); ?></div>
+            <template class="eka-participant-template"><?php self::admin_participant_row('__I__', '__NR__'); ?></template>
+            <p class="description">Kursen kräver personnummer. Här i administrationen kan de lämnas tomma och fyllas i senare.</p>
+            <?php endif; ?></td></tr>
+        <tr><th>Betalning</th><td>
+            <label class="eka-block"><input type="radio" name="status" value="pending" <?php checked(($old['status'] ?? 'pending') !== 'paid'); ?>> Väntar på betalning</label>
+            <label class="eka-block"><input type="radio" name="status" value="paid" <?php checked(($old['status'] ?? '') === 'paid'); ?>> Redan betald</label></td></tr>
+        <tr><th>Val</th><td>
+            <label class="eka-block"><input type="checkbox" name="welcome" value="1" <?php checked(!$old || !empty($old['welcome'])); ?>> Skicka välkomstmail till deltagaren</label>
+            <label class="eka-block"><input type="checkbox" name="newsletter" value="1" <?php checked(!empty($old['newsletter'])); ?>> Deltagaren vill ha information om kommande kurser</label>
+            <label class="eka-block"><input type="checkbox" name="overbook" value="1" <?php checked(!empty($old['overbook'])); ?>> Tillåt anmälan även om tillfället är fullbokat</label></td></tr>
+        </table>
+        <?php submit_button('Lägg till anmälan'); ?>
+        </form>
+        <?php
+    }
+
+    private static function admin_participant_row($i, $nr) { ?>
+        <fieldset class="eka-participant"><legend>Deltagare <?php echo esc_html($nr); ?></legend>
+        <label>Namn <input name="eka_participants[<?php echo esc_attr($i); ?>][name]"></label>
+        <label>Personnummer <input name="eka_participants[<?php echo esc_attr($i); ?>][pnr]" placeholder="ÅÅÅÅMMDD-NNNN" inputmode="numeric"></label>
+        </fieldset>
+    <?php }
+
+    public static function handle_add_registration() {
+        $course_id = absint($_POST['course_id'] ?? 0);
+        self::require_course_access($course_id);
+        check_admin_referer('eka_add_registration_' . $course_id);
+        $result = EKA_Registration::create($course_id, EKA_Registration::input_from_post(), [
+            'admin' => true,
+            'overbook' => !empty($_POST['overbook']),
+            'status' => sanitize_key($_POST['status'] ?? 'pending') === 'paid' ? 'paid' : 'pending',
+            'welcome' => !empty($_POST['welcome']),
+            'notify' => false,
+        ]);
+        if (is_wp_error($result)) {
+            // Behåll det som fyllts i (utom personnummer) så att det inte behöver skrivas om.
+            $keep = array_intersect_key(wp_unslash($_POST), array_flip(['session', 'name', 'email', 'phone', 'participants', 'status', 'welcome', 'newsletter', 'overbook']));
+            set_transient('eka_add_form_' . get_current_user_id(), array_map('sanitize_text_field', $keep), 10 * MINUTE_IN_SECONDS);
+            EKA_Core::add_notice($result->get_error_message(), 'error');
+            wp_safe_redirect(self::course_url($course_id, ['tab' => 'add']));
+            exit;
+        }
+        $reg = $result['reg'];
+        EKA_Core::add_notice(sprintf('%s är anmäld till %s (%s).%s', $reg['name'], EKA_Core::key_label($reg['session_key']), $reg['payment_reference'], !empty($_POST['welcome']) ? ' Välkomstmail har skickats.' : ''), 'success');
+        wp_safe_redirect(self::course_url($course_id));
+        exit;
     }
 
     /* ---------------- Flik: anmälningslista ---------------- */

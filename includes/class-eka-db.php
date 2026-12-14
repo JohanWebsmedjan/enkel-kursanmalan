@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) exit;
 
 /** Databastabeller och uppgradering. Körs även efter uppdatering via ZIP, inte bara vid aktivering. */
 final class EKA_DB {
-    const VERSION = '2';
+    const VERSION = '3';
 
     public static function init() {
         add_action('plugins_loaded', [__CLASS__, 'maybe_upgrade']);
@@ -83,6 +83,19 @@ final class EKA_DB {
   KEY course_id (course_id)
 ) $charset;");
 
+        self::repair_json_meta();
         update_option('eka_db_version', self::VERSION);
+    }
+
+    /** Lagar ÅÄÖ i kurstillfällen, informationssidor och samarbetspartner som sparats med en tidigare bugg. */
+    private static function repair_json_meta() {
+        global $wpdb;
+        $rows = $wpdb->get_results("SELECT post_id, meta_key, meta_value FROM {$wpdb->postmeta} WHERE meta_key IN ('_eka_sessions','_eka_pages','_eka_partners')");
+        foreach ($rows as $row) {
+            $data = json_decode($row->meta_value, true);
+            if (!is_array($data)) continue;
+            $fixed = EKA_Core::repair_unicode($data);
+            if ($fixed !== $data || strpos($row->meta_value, '\\u') !== false) EKA_Core::update_json_meta((int) $row->post_id, $row->meta_key, $fixed);
+        }
     }
 }
