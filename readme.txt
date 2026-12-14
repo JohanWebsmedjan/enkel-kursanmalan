@@ -30,11 +30,12 @@ Sidan måste vara byggd med WordPress blockredigerare eller den klassiska redige
 * Rubrik och beskrivning skrivs i WordPress vanliga redigerare.
 * Kursens adress (slug) kan ändras under Kursinställningar. Å, ä och ö blir a, a och o.
 * Pris per deltagare, kategori (styr betalregeln) och kursansvarig.
+* Om adress efterfrågas: nej, frivilligt eller krävs.
 * Om personnummer krävs. Då anges namn och personnummer för varje deltagare. Personnummer sparas krypterat.
 * Kurstillfällen med datum, tider och max antal deltagare.
 * Eget välkomstmail med kortkoder som {namn}, {adress}, {tillfalle}, {att_betala} och {referens}.
 
-Anmälan innehåller namn, e-post, telefon och adress (gatuadress, postnummer och ort) för kontaktpersonen. Adressen visas i anmälningslistan, i CSV-exporten och i mailet till kursansvarig.
+Anmälan innehåller namn, e-post och telefon för kontaktpersonen. Under Kursinställningar väljer man per kurs om adress (gatuadress, postnummer och ort) inte efterfrågas, är frivillig eller krävs. Adressen visas i anmälningslistan, i CSV-exporten och i mailet till kursansvarig.
 * Informationssidor, t.ex. avanmälningsvillkor och betalningsinformation.
 * Samarbetspartner med logga och länk ("I samarbete med").
 

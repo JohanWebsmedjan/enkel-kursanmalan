@@ -127,8 +127,10 @@ final class EKA_Frontend {
         <label>Kurstillfälle<select name="session" required><option value="">Välj ett tillfälle</option><?php foreach ($sessions as $s): $key = EKA_Core::session_key($s); $left = max(0, (int) $s['max'] - EKA_Core::booked_count($course_id, $key)); ?><option value="<?php echo esc_attr($key); ?>" data-left="<?php echo (int) $left; ?>" <?php disabled($left, 0); ?>><?php echo esc_html(EKA_Core::session_label($s) . ($left ? ' – ' . $left . ' platser kvar' : ' – Fullbokad')); ?></option><?php endforeach; ?></select></label>
         <fieldset class="eka-contact"><legend>Kontaktperson</legend>
         <label>Namn<input name="name" autocomplete="name" required></label><label>E-post<input type="email" name="email" autocomplete="email" required></label><label>Telefon<input type="tel" name="phone" autocomplete="tel" required></label>
-        <label>Adress<input name="address" autocomplete="street-address" required></label>
-        <div class="eka-postal"><label>Postnummer<input name="postcode" autocomplete="postal-code" inputmode="numeric" pattern="\d{3}\s?\d{2}" placeholder="123 45" required></label><label>Ort<input name="city" autocomplete="address-level2" required></label></div>
+        <?php $address_mode = EKA_Core::address_mode($course_id); if ($address_mode !== 'none'): $req = $address_mode === 'required' ? ' required' : ''; $opt = $req ? '' : ' <small>(frivilligt)</small>'; ?>
+        <label>Adress<?php echo $opt; ?><input name="address" autocomplete="street-address"<?php echo $req; ?>></label>
+        <div class="eka-postal"><label>Postnummer<?php echo $opt; ?><input name="postcode" autocomplete="postal-code" inputmode="numeric" pattern="\d{3}\s?\d{2}" placeholder="123 45"<?php echo $req; ?>></label><label>Ort<?php echo $opt; ?><input name="city" autocomplete="address-level2"<?php echo $req; ?>></label></div>
+        <?php endif; ?>
         </fieldset>
         <label>Antal deltagare<input type="number" name="participants" value="1" min="1" max="<?php echo (int) EKA_Core::MAX_PARTICIPANTS; ?>" required></label>
         <?php if ($pnr): ?>

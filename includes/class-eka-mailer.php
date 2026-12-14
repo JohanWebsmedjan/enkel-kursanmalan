@@ -98,13 +98,14 @@ final class EKA_Mailer {
         $max = EKA_Core::session_max($course_id, $reg['session_key']);
         $rows = [
             'Kurs' => $title, 'Tillfälle' => $session, 'Kontaktperson' => $reg['name'], 'E-post' => $reg['email'], 'Telefon' => $reg['phone'],
-            'Adress' => EKA_Core::format_address($reg),
             'Antal deltagare' => (int) $reg['participants'],
             'Deltagare' => $participants ? implode(', ', wp_list_pluck($participants, 'name')) : '',
             'Att betala nu' => EKA_Core::money($reg['deposit_amount']) . ' kr av ' . EKA_Core::money($reg['total_amount']) . ' kr',
             'Swish-referens' => $reg['payment_reference'],
             'Platser bokade' => $booked . ($max ? ' av ' . $max : ''),
         ];
+        $address = EKA_Core::format_address($reg);
+        if ($address !== '') $rows = array_slice($rows, 0, 5, true) + ['Adress' => $address] + array_slice($rows, 5, null, true);
         $html = '<p>Ny anmälan till <strong>' . esc_html($title) . '</strong>.</p><table cellpadding="4" style="border-collapse:collapse">';
         foreach (array_filter($rows, 'strlen') as $k => $v) $html .= '<tr><th align="left" style="padding-right:12px">' . esc_html($k) . '</th><td>' . esc_html($v) . '</td></tr>';
         $html .= '</table><p><a href="' . esc_url(EKA_Admin::course_url($course_id)) . '">Öppna kursens anmälningslista</a></p>';

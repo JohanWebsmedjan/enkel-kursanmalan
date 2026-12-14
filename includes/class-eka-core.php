@@ -156,6 +156,14 @@ final class EKA_Core {
         return min(100, max(0, (float) get_option('eka_deposit_percent', 20)));
     }
 
+    const ADDRESS_MODES = ['none' => 'Fråga inte efter adress', 'optional' => 'Frivillig', 'required' => 'Krävs'];
+
+    /** none, optional eller required. Kurser som inte sparats om sedan 2.3.0 frågar inte efter adress. */
+    public static function address_mode($course_id) {
+        $mode = (string) get_post_meta($course_id, '_eka_address_mode', true);
+        return isset(self::ADDRESS_MODES[$mode]) ? $mode : 'none';
+    }
+
     public static function requires_personal_number($course_id) {
         return get_post_meta($course_id, '_eka_pnr_mode', true) === 'required';
     }

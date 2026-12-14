@@ -29,11 +29,15 @@ final class EKA_Registration {
         $email = sanitize_email($input['email'] ?? '');
         $phone = sanitize_text_field($input['phone'] ?? '');
         if ($name === '' || !is_email($email) || ($phone === '' && !$opts['admin'])) return self::error('Kontrollera kontaktuppgifterna.');
-        $address = sanitize_text_field($input['address'] ?? '');
-        $city = sanitize_text_field($input['city'] ?? '');
-        $postcode = EKA_Core::normalize_postcode($input['postcode'] ?? '');
-        if ($postcode === false) return self::error('Postnumret ska bestå av fem siffror, till exempel 123 45.');
-        if (!$opts['admin'] && ($address === '' || $postcode === '' || $city === '')) return self::error('Fyll i adress, postnummer och ort.');
+        $address_mode = EKA_Core::address_mode($course_id);
+        $address = $city = $postcode = '';
+        if ($address_mode !== 'none') {
+            $address = sanitize_text_field($input['address'] ?? '');
+            $city = sanitize_text_field($input['city'] ?? '');
+            $postcode = EKA_Core::normalize_postcode($input['postcode'] ?? '');
+            if ($postcode === false) return self::error('Postnumret ska bestå av fem siffror, till exempel 123 45.');
+            if ($address_mode === 'required' && !$opts['admin'] && ($address === '' || $postcode === '' || $city === '')) return self::error('Fyll i adress, postnummer och ort.');
+        }
         $participants = min(EKA_Core::MAX_PARTICIPANTS, max(1, absint($input['participants'] ?? 1)));
 
         $people = [];

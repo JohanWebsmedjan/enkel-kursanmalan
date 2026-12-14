@@ -161,6 +161,12 @@ final class EKA_Courses {
             <label class="eka-block"><input type="radio" name="eka_pnr_mode" value="required" <?php checked($pnr_mode, 'required'); ?>> Krävs – namn och personnummer anges för varje deltagare</label>
             <p class="description">Personnummer sparas krypterat och visas maskerat i anmälningslistan.</p>
         </td></tr>
+        <tr><th>Adress</th><td>
+            <?php $address_mode = EKA_Core::address_mode($post->ID); foreach (EKA_Core::ADDRESS_MODES as $mode => $label): ?>
+            <label class="eka-block"><input type="radio" name="eka_address_mode" value="<?php echo esc_attr($mode); ?>" <?php checked($address_mode, $mode); ?>> <?php echo esc_html($label); ?></label>
+            <?php endforeach; ?>
+            <p class="description">Om kontaktpersonen ska ange gatuadress, postnummer och ort vid anmälan.</p>
+        </td></tr>
         <tr><th><label for="eka_responsible">Kursansvarig</label></th><td>
             <select id="eka_responsible" name="eka_responsible"><option value="0">– Ingen (avisering går till <?php echo esc_html(get_option('eka_admin_email', get_option('admin_email'))); ?>) –</option>
             <?php foreach ($users as $u): ?><option value="<?php echo (int) $u->ID; ?>" <?php selected($responsible, (int) $u->ID); ?>><?php echo esc_html($u->display_name . ' (' . $u->user_email . ')'); ?></option><?php endforeach; ?></select>
@@ -277,6 +283,8 @@ final class EKA_Courses {
         $term = $category ? get_term($category, 'eka_category') : null;
         wp_set_object_terms($post_id, ($term && !is_wp_error($term)) ? [$term->term_id] : [], 'eka_category');
 
+        $address_mode = sanitize_key($_POST['eka_address_mode'] ?? 'none');
+        update_post_meta($post_id, '_eka_address_mode', isset(EKA_Core::ADDRESS_MODES[$address_mode]) ? $address_mode : 'none');
         update_post_meta($post_id, '_eka_pnr_mode', ($_POST['eka_pnr_mode'] ?? '') === 'required' ? 'required' : 'none');
 
         $responsible = absint($_POST['eka_responsible'] ?? 0);
